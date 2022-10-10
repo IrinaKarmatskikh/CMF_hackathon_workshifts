@@ -21,8 +21,8 @@ def get_A(hours):
 def lin_prog_smen (hours, h):
   res = []
   A = get_A(hours)
-  print("h:", h.values)
-  print("A:", A)
+  #print("h:", h.values)
+  #print("A:", A)
   A_1 = np.array(A).T.tolist()
   # print(len(h), len(A_1), len(A_1[0]))
   #h = [1, 5, 3, 1, 2, 1, 3, 5, 6, 3, 1]
@@ -36,10 +36,10 @@ def lin_prog_smen (hours, h):
   m = milp(c, constraints=constraints, integrality=1, bounds=[0, np.inf])
   #print(m.x, len(m.x), len(A_1))
   stop = time.time()
-  print("Время :")
-  print(stop - start)
+  #print("Время :")
+  #print(stop - start)
 
-  print(m)
+  #print(m)
   if m.status == 0:
     res_smen = m.x
     for i in range(len(res_smen)):
@@ -55,7 +55,7 @@ def to_time(str):
 
 res_partn_cnt = pd.read_csv('res_partn_cnt.csv')
 
-# res_partn_cnt = pd.concat([res_partn_cnt[5:29], res_partn_cnt[30:]])
+#res_partn_cnt = pd.concat([res_partn_cnt[5:29], res_partn_cnt[30:]])
 
 res_partn_cnt['datetime'] = res_partn_cnt.apply(lambda x: to_time(x['date']), axis=1)
 
@@ -72,6 +72,7 @@ res_partn_cnt['delivery_area_id'].astype('int')
 
 
 res_array = []
+res_origin_array = []
 
 max_area_id = np.max(res_partn_cnt['delivery_area_id'])
 #print(max_area_id)
@@ -81,6 +82,7 @@ for i in range(int(max_area_id)+1):
   # если область пропущена, то добавляем пустое начение в массив областей и идем дальеш
   if (arr.empty):
     res_array.append({})
+    res_origin_array.append({})
     continue
   # ищем начало и конец в данных по дате в области
   from_date = np.min(arr['date'])
@@ -89,6 +91,7 @@ for i in range(int(max_area_id)+1):
   delta = to_date - from_date + timedelta(days=1)
   date_arr = []
   res_list = []
+  origin_list = []
 # идем по всем дням
 
   for cnt_days in range(delta.days):
@@ -101,18 +104,31 @@ for i in range(int(max_area_id)+1):
 
     delta_time = to_time.hour - from_time.hour + 1
     hours = int(delta_time)
-    print("DAYS:", cnt_days, i)
+    #print("DAYS:", cnt_days, i)
 
     cnt_part = tec_day_and_area_table['partners_min_cnt']
 
     res_matr = lin_prog_smen(hours, cnt_part)
     # print(res_matr)
     date_arr.append(tek_date.strftime("%Y-%m-%d"))
-    res_list.append(res_matr)
-    a = {k:v for k, v in zip(date_arr, res_list)}
-  res_array.append(a)
+    res_list.append([from_time.hour, res_matr])
+    origin_list.append(cnt_part.values)
 
-print(res_array[0]['2021-09-22'])
+    a = {k:v for k, v in zip(date_arr, res_list)}
+    b = {k: v for k, v in zip(date_arr, origin_list)}
+  res_array.append(a)
+  res_origin_array.append((b))
+
+#print(res_array[0]['2021-09-22'])
 # print(res_array[0]['2021-09-23'])
 
 print("\n\n\n", res_array)
+
+#f = open('text.txt', 'r')
+
+#with open("text.txt", "w") as file:
+ # print(res_array, file=file)
+
+#with open("text_orig.txt", "w") as file:
+ # print(res_origin_array, file=file)
+
