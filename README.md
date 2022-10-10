@@ -66,3 +66,11 @@ params = {'loss_function': 'MAPE',
     1. индекс списка - номер области (0 - 592) 
     2. ключ словаря - дата (в формате '2021-09-22')
     3. значение - список из двух элементов: 1 - час, с которого начинаются смены; 2 - список списков (матрица), в которой по строкам смены и в каждой смене указано в какие часы от начала заказов в этот день она есть (1 -работает, 0 - нет)
+    
+### Результаты: 
+Для примера приведем 3 гистограммы с распределением смен
+
+![Image text](https://github.com/IrinaKarmatskikh/CMF_hackathon_workshifts/blob/main/images/gist_1.png)
+![Image text](https://github.com/IrinaKarmatskikh/CMF_hackathon_workshifts/blob/main/images/gist_2.png)
+![Image text](https://github.com/IrinaKarmatskikh/CMF_hackathon_workshifts/blob/main/images/gist_3.png)
+
