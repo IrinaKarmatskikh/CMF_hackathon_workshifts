@@ -1,4 +1,5 @@
-
+# Task 1
+# import librarys
 import pandas as pd
 import numpy as np
 from matplotlib import pyplot as plt
@@ -16,8 +17,10 @@ from sklearn.metrics import mean_absolute_percentage_error as mape
 import catboost
 from sklearn.model_selection import GridSearchCV
 
-
+# import data for 1 task
 orders = pd.read_csv('orders.csv') 
+
+# function for futures creating
 def create_features(df):
     df['year'] = df['date'].apply(lambda x: x.year)
     df['month'] = df['date'].apply(lambda x: x.month)
@@ -36,11 +39,12 @@ def create_features(df):
 orders['date'] = [pd.Timestamp(x) for x in orders['date']]
 orders = create_features(orders)
 
+# create new week for predictions
 first = pd.Timestamp(year=sorted(orders.loc[orders['week_number'] == orders['week_number'].unique()[-1:][0]]['year'].unique(), reverse= True)[0],
              month=sorted(orders.loc[orders['week_number'] == orders['week_number'].unique()[-1:][0]]['month'].unique(), reverse= True)[0], 
              day=sorted(orders.loc[orders['week_number'] == orders['week_number'].unique()[-1:][0]]['day'].unique(), reverse= True)[0], 
              hour=7) + timedelta(days = 1)
-
+# fuction for day creating
 def create_day(_, area):
     __ = pd.DataFrame()
     __['date'] = [_ + timedelta(hours = i) for i in range(17)]
@@ -54,8 +58,10 @@ for area in orders['delivery_area_id'].unique():
         first_ = first_ + timedelta(hours = 24)
 new_week = create_features(new_week)
 
+# merging dataframes and data for a new week
 orders = pd.concat([orders, new_week], ignore_index = True).fillna(0)
 
+# counting orders per 1 day
 count = 0
 orders_per_day = []
 modified_orders = pd.DataFrame()
@@ -70,6 +76,7 @@ for area in orders['delivery_area_id'].unique():
                 sys.stdout.flush()
 modified_orders['orders_per_day'] = orders_per_day
 
+# fuction for previous weeks sum of orders
 def sum_prev_weeks(df):
     df.reset_index()
     medians = []
@@ -98,6 +105,7 @@ def sum_prev_weeks(df):
         for date in df.loc[df['delivery_area_id'] == area]['date']:
             median = np.median(df.loc[df.loc[(df['delivery_area_id'] == area)]])
 
+# normalize orders per 1 day and adding median of prev week per every day
 modified_orders_new = pd.DataFrame()
 medians = []
 for area in sorted(modified_orders['delivery_area_id'].unique()):
@@ -118,6 +126,7 @@ for area in sorted(modified_orders['delivery_area_id'].unique()):
 modified_orders_new.drop(modified_orders_new.loc[(modified_orders_new.sum_per_1_week == 0)&(modified_orders_new.month != 12)].index)
 modified_orders_new.reset_index(drop = True)
 
+# prepearing data for ML
 modified_orders_new = modified_orders_new.reindex(columns=['delivery_area_id', 'month', 'day', 'weekday', 'days_nearest_holiday', 'week_number', 'sum_per_3_weeks', 'sum_per_2_weeks', 'sum_per_1_week', 'median_for_prev_week', 'norm_orders_per_day'])
 modified_orders_new.reset_index(drop =True) # сбрасываем индексы
 for index, row in modified_orders_new.loc[modified_orders_new['week_number'] == 49].iterrows():
@@ -153,7 +162,7 @@ def data_preparation_for_ML (df):
     X_test = test[Features]
     y_test = test[Target]
     return X_train, y_train, X_test, y_test
-
+# functions for ML
 def ML_themself(X_train, y_train, X_test, y_test):
     cat = catboost.CatBoostRegressor(n_estimators=300, loss_function= 'MAE', depth=7)
     cat.fit(X_train,y_train,verbose=False, plot=False)
@@ -187,7 +196,7 @@ def ML_themself_grid(X_train, y_train, X_test, y_test):
     X_test['prediction'] = X_test['predictions_norm'].T * X_test['median_for_prev_week']
     X_test['prediction'] = [int(round(x, 0)) for x in X_test['prediction']]
     return X_test 
-
+# fitting and prediction for every weekday 
 predictions = pd.DataFrame()
 weekdays_hour_distribution = pd.DataFrame()
 for weekday in modified_orders_new['weekday'].unique():
@@ -199,6 +208,7 @@ for weekday in modified_orders_new['weekday'].unique():
     sys.stdout.flush()
 predictions.reset_index(drop=True)
 
+# estimating weekday hour distribution
 weekdays_hour_distribution = pd.DataFrame()
 for weekday in modified_orders_new['weekday'].unique():
     ind = ['7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23']
@@ -210,6 +220,7 @@ for weekday in modified_orders_new['weekday'].unique():
 
 weekdays_hour_distribution.reindex(columns=ind)
 
+# creating result dataframe
 result = pd.DataFrame()
 for row in range(predictions.shape[0]):
     for i in range(weekdays_hour_distribution.shape[0]):
@@ -230,6 +241,7 @@ for  index, row in result.iterrows():
 result.drop(columns = ['predictions_for_hours', 'year', 'month', 'day', 'hour'], inplace =True)
 result.reindex(columns=['delivery_area_id', 'date', 'orders_cnt'])
 
+# Task 2
 
 import numpy as np
 import pandas as pd
@@ -454,6 +466,8 @@ res_partn_cnt = res_partn_cnt.reset_index()
 
 #res_partn_cnt.to_csv('res_partn_cnt.csv') 
 #files.download('res_partn_cnt.csv')
+
+# Task 3
 
 import numpy as np
 from scipy.optimize import linprog, milp, Bounds, LinearConstraint
